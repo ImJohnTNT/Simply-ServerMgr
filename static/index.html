@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC Server Manager</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">MC</div>
+        <div>
+          <h1>Server Manager</h1>
+          <p>Local hosting</p>
+        </div>
+      </div>
+      <div class="sidebar-actions">
+        <button id="importFolderBtn" class="btn primary">Import folder</button>
+        <button id="importZipBtn" class="btn">Import zip</button>
+      </div>
+      <div id="serverList" class="server-list"></div>
+    </aside>
+
+    <main class="main">
+      <section id="emptyState" class="empty">
+        <h2>Import a Minecraft server</h2>
+        <p>Choose a folder that already has your server files. You can start, stop, restart, use the console, and edit files from here.</p>
+        <div class="empty-actions">
+          <button id="emptyImportBtn" class="btn primary">Import folder</button>
+          <button id="emptyZipBtn" class="btn">Import zip</button>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace hidden">
+        <header class="topbar">
+          <div>
+            <div class="title-row">
+              <h2 id="serverName">Server</h2>
+              <span id="statusPill" class="pill">Stopped</span>
+            </div>
+            <p id="serverPath" class="muted"></p>
+          </div>
+          <div class="controls">
+            <button id="startBtn" class="btn primary">Start</button>
+            <button id="stopBtn" class="btn">Stop</button>
+            <button id="restartBtn" class="btn">Restart</button>
+            <button id="forceStopBtn" class="btn danger">Force stop</button>
+          </div>
+        </header>
+
+        <nav class="tabs">
+          <button class="tab active" data-tab="console">Console</button>
+          <button class="tab" data-tab="files">Files</button>
+          <button class="tab" data-tab="settings">Settings</button>
+        </nav>
+
+        <section id="tab-console" class="tab-panel">
+          <div id="console" class="console"></div>
+          <form id="commandForm" class="command-row">
+            <input id="commandInput" type="text" placeholder="Type a server command, e.g. list" autocomplete="off" />
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </section>
+
+        <section id="tab-files" class="tab-panel hidden">
+          <div class="files-toolbar">
+            <div id="breadcrumbs" class="breadcrumbs"></div>
+            <div class="controls">
+              <button id="refreshFilesBtn" class="btn">Refresh</button>
+              <button id="openFolderBtn" class="btn">Open in Explorer</button>
+              <button id="saveFileBtn" class="btn primary" disabled>Save file</button>
+            </div>
+          </div>
+          <div class="files-layout">
+            <div id="fileList" class="file-list"></div>
+            <div class="editor-wrap">
+              <div id="fileMeta" class="file-meta">Select a file to view it.</div>
+              <textarea id="fileEditor" class="editor" spellcheck="false" disabled></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-settings" class="tab-panel hidden">
+          <form id="settingsForm" class="settings">
+            <label>Display name <input id="setName" type="text" /></label>
+            <label>Java executable
+              <div class="inline">
+                <input id="setJava" type="text" />
+                <button id="browseJavaBtn" class="btn" type="button">Browse</button>
+              </div>
+            </label>
+            <div class="grid-2">
+              <label>Min memory <input id="setMinMem" type="text" placeholder="2G" /></label>
+              <label>Max memory <input id="setMaxMem" type="text" placeholder="4G" /></label>
+            </div>
+            <label class="check"><input id="setOverrideMem" type="checkbox" /> Override Forge/NeoForge memory from user_jvm_args.txt</label>
+            <label>Extra JVM args <input id="setJvm" type="text" placeholder="-XX:+UseG1GC" /></label>
+            <label>Extra server args <input id="setArgs" type="text" /></label>
+            <label>Custom start command <input id="setCustom" type="text" placeholder="Leave blank to auto-detect" /></label>
+            <div class="detected">
+              <h3>Detected launch</h3>
+              <pre id="detectedBox"></pre>
+            </div>
+            <div class="controls">
+              <button class="btn primary" type="submit">Save settings</button>
+              <button id="removeBtn" class="btn danger" type="button">Remove from manager</button>
+            </div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="eulaModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Minecraft EULA</h3>
+      <p>This server has not accepted the Minecraft EULA yet. Accepting writes <code>eula=true</code> in the server folder.</p>
+      <p><a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noreferrer">Read the EULA</a></p>
+      <div class="controls">
+        <button id="acceptEulaBtn" class="btn primary">Accept and start</button>
+        <button id="cancelEulaBtn" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
