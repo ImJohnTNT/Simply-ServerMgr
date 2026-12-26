@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-APP_NAME = "MC Server Manager"
+APP_NAME = "Simply-ServerMgr"
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 DATA_DIR = Path.home() / "AppData" / "Local" / "MCServerManager"

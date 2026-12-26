@@ -1,4 +1,4 @@
-# MC Server Manager
+# Simply-ServerMgr
 
 Local desktop manager for Minecraft servers already on this PC.
 
