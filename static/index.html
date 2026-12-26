@@ -114,6 +114,23 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+  <div id="importModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="importTitle">Import server folder</h3>
+      <p id="importHelp">Choose a folder that already contains your Minecraft server files, or paste the path.</p>
+      <label class="modal-label">Path
+        <div class="inline">
+          <input id="importPath" type="text" placeholder="D:\Servers\MyServer" />
+          <button id="browseImportBtn" class="btn" type="button">Browse</button>
+        </div>
+      </label>
+      <label id="importCopyRow" class="check"><input id="importCopy" type="checkbox" /> Copy files into the manager library</label>
+      <div class="controls">
+        <button id="confirmImportBtn" class="btn primary" type="button">Import</button>
+        <button id="cancelImportBtn" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
   <div id="eulaModal" class="modal hidden">
     <div class="modal-card">
       <h3>Minecraft EULA</h3>

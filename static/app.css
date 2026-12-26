@@ -142,3 +142,9 @@ code { color: var(--green); }
   border-radius: 16px; padding: 20px; box-shadow: var(--shadow);
 }
 .modal-card h3 { margin-top: 0; }
+.modal-label { display: grid; gap: 6px; margin: 12px 0; color: var(--muted); }
+.modal-label input {
+  flex: 1; min-width: 0; background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+}
+.modal-card .check { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--muted); }

@@ -7,6 +7,7 @@ const state = {
   currentFile: null,
   fileDirty: false,
   javas: [],
+  importMode: "folder",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -121,30 +122,51 @@ async function selectServer(id) {
   if (state.tab === "files") await loadFiles("");
 }
 
-async function importFolder() {
-  const picked = await api("/api/dialog/folder", { method: "POST", body: "{}" });
-  if (!picked.path) return;
-  const copy = confirm("Copy these files into the manager library?\n\nOK = copy\nCancel = use the folder in place");
-  const data = await api("/api/servers/import", {
-    method: "POST",
-    body: JSON.stringify({ path: picked.path, copy }),
-  });
-  state.selectedId = data.server.id;
-  await refreshServers();
-  toast(`Imported ${data.server.name}`);
+function openImportModal(mode) {
+  state.importMode = mode;
+  $("importTitle").textContent = mode === "zip" ? "Import server zip" : "Import server folder";
+  $("importHelp").textContent = mode === "zip"
+    ? "Choose a zip of a Minecraft server, or paste the zip path."
+    : "Choose a folder that already contains your Minecraft server files, or paste the path.";
+  $("importPath").value = "";
+  $("importCopy").checked = false;
+  $("importCopyRow").classList.toggle("hidden", mode === "zip");
+  $("importModal").classList.remove("hidden");
+  $("importPath").focus();
 }
 
-async function importZip() {
-  const picked = await api("/api/dialog/zip", { method: "POST", body: "{}" });
-  if (!picked.path) return;
-  const dest = await api("/api/dialog/dest", { method: "POST", body: "{}" });
-  const data = await api("/api/servers/import-zip", {
-    method: "POST",
-    body: JSON.stringify({ path: picked.path, dest: dest.path || null }),
-  });
-  state.selectedId = data.server.id;
+function closeImportModal() {
+  $("importModal").classList.add("hidden");
+}
+
+async function browseImportPath() {
+  const mode = state.importMode === "zip" ? "zip" : "folder";
+  const picked = await api(`/api/dialog/${mode}`, { method: "POST", body: "{}" });
+  if (picked.path) $("importPath").value = picked.path;
+}
+
+async function confirmImport() {
+  const path = $("importPath").value.trim();
+  if (!path) {
+    toast("Choose a folder or zip first");
+    return;
+  }
+  if (state.importMode === "zip") {
+    const data = await api("/api/servers/import-zip", {
+      method: "POST",
+      body: JSON.stringify({ path, dest: null }),
+    });
+    state.selectedId = data.server.id;
+  } else {
+    const data = await api("/api/servers/import", {
+      method: "POST",
+      body: JSON.stringify({ path, copy: $("importCopy").checked }),
+    });
+    state.selectedId = data.server.id;
+  }
+  closeImportModal();
   await refreshServers();
-  toast(`Imported ${data.server.name}`);
+  toast("Server imported");
 }
 
 async function startSelected() {
@@ -316,10 +338,13 @@ function setTab(tab) {
 }
 
 function bind() {
-  $("importFolderBtn").onclick = () => importFolder().catch((error) => toast(error.message));
-  $("emptyImportBtn").onclick = () => importFolder().catch((error) => toast(error.message));
-  $("importZipBtn").onclick = () => importZip().catch((error) => toast(error.message));
-  $("emptyZipBtn").onclick = () => importZip().catch((error) => toast(error.message));
+  $("importFolderBtn").onclick = () => openImportModal("folder");
+  $("emptyImportBtn").onclick = () => openImportModal("folder");
+  $("importZipBtn").onclick = () => openImportModal("zip");
+  $("emptyZipBtn").onclick = () => openImportModal("zip");
+  $("browseImportBtn").onclick = () => browseImportPath().catch((error) => toast(error.message));
+  $("confirmImportBtn").onclick = () => confirmImport().catch((error) => toast(error.message));
+  $("cancelImportBtn").onclick = closeImportModal;
   $("startBtn").onclick = startSelected;
   $("stopBtn").onclick = () => stopSelected(false);
   $("forceStopBtn").onclick = () => stopSelected(true);

@@ -24,10 +24,11 @@ from urllib.parse import parse_qs, unquote, urlparse
 APP_NAME = "MC Server Manager"
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
-DATA_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "MCServerManager"
+DATA_DIR = Path.home() / "AppData" / "Local" / "MCServerManager"
 CONFIG_PATH = DATA_DIR / "servers.json"
 PORT_PATH = DATA_DIR / "port.txt"
 MANAGED_DIR = DATA_DIR / "imported"
+LEGACY_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", DATA_DIR)) / "MCServerManager"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 TEXT_EXTS = {
@@ -44,6 +45,10 @@ WIN_ARG_RE = re.compile(r'"([^"]*)"|(\S+)')
 def ensure_dirs() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     MANAGED_DIR.mkdir(parents=True, exist_ok=True)
+    if LEGACY_DATA_DIR.resolve() != DATA_DIR.resolve():
+        legacy_config = LEGACY_DATA_DIR / "servers.json"
+        if legacy_config.exists() and not CONFIG_PATH.exists():
+            shutil.copy2(legacy_config, CONFIG_PATH)
 
 
 def load_config() -> dict[str, Any]:
@@ -416,36 +421,72 @@ def build_command(server: dict[str, Any], javas: list[dict[str, str]]) -> list[s
 
 def pick_path(kind: str) -> str:
     ensure_dirs()
-    helper = DATA_DIR / "pick_path.py"
-    helper.write_text(
-        "\n".join(
-            [
-                "import sys",
-                "import tkinter as tk",
-                "from tkinter import filedialog",
-                "kind = sys.argv[1]",
-                "root = tk.Tk()",
-                "root.withdraw()",
-                "root.attributes('-topmost', True)",
-                "if kind == 'zip':",
-                "    path = filedialog.askopenfilename(title='Import Minecraft server zip', filetypes=[('Zip archives', '*.zip'), ('All files', '*.*')])",
-                "elif kind == 'java':",
-                "    path = filedialog.askopenfilename(title='Select java.exe', filetypes=[('Java', 'java.exe'), ('All files', '*.*')])",
-                "elif kind == 'dest':",
-                "    path = filedialog.askdirectory(title='Choose folder to extract the server into')",
-                "else:",
-                "    path = filedialog.askdirectory(title='Import Minecraft server folder')",
-                "print(path or '')",
-            ]
-        ),
-        encoding="utf-8",
-    )
+    if kind == "zip":
+        dialog_setup = """
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Title = 'Import Minecraft server zip'
+$dialog.Filter = 'Zip archives (*.zip)|*.zip|All files (*.*)|*.*'
+$dialog.Multiselect = $false
+"""
+        result_expr = "$dialog.FileName"
+    elif kind == "java":
+        dialog_setup = """
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Title = 'Select java.exe'
+$dialog.Filter = 'Java (java.exe)|java.exe|All files (*.*)|*.*'
+$dialog.Multiselect = $false
+"""
+        result_expr = "$dialog.FileName"
+    elif kind == "dest":
+        dialog_setup = """
+$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+$dialog.Description = 'Choose folder to extract the server into'
+$dialog.ShowNewFolderButton = $true
+"""
+        result_expr = "$dialog.SelectedPath"
+    else:
+        dialog_setup = """
+$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+$dialog.Description = 'Import Minecraft server folder'
+$dialog.ShowNewFolderButton = $false
+"""
+        result_expr = "$dialog.SelectedPath"
+
+    script = f"""
+Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.Application]::EnableVisualStyles()
+$owner = New-Object System.Windows.Forms.Form
+$owner.TopMost = $true
+$owner.ShowInTaskbar = $false
+$owner.WindowState = 'Minimized'
+$owner.Opacity = 0
+$owner.Show()
+{dialog_setup}
+$result = $dialog.ShowDialog($owner)
+$owner.Close()
+if ($result -eq [System.Windows.Forms.DialogResult]::OK) {{
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+  Write-Output {result_expr}
+}}
+"""
     result = subprocess.run(
-        [sys.executable, str(helper), kind],
+        [
+            "powershell",
+            "-NoProfile",
+            "-STA",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            script,
+        ],
         capture_output=True,
         text=True,
         timeout=300,
+        creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "Could not open the file picker.").strip()
+        raise RuntimeError(detail)
     return (result.stdout or "").strip()
 
 
